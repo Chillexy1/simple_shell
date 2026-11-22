@@ -17,8 +17,9 @@ int simple_shell(int argc, char *argx[])
 	int found_variable = 0, setenv = 0, unset_var = 0, unset = 0;
 	extern char **environ;
 	int setenv_len, env_len = 0, found_unset = 0, unset_len = 0;
-	int own_memory = 0;
+	int own_memory = 0, cd_count = 0, found_cd_arg = 0, home_cd = 0;
 	char *setenv_content, *old_memory, *env_strings, *new_env_string;
+	char *cwd, *home, *oldpwd;
 	(void)argc;
 	/*initialize memory ownership flag*/
 	i = 0;
@@ -197,9 +198,13 @@ int simple_shell(int argc, char *argx[])
 			free(argv);
 			continue;
 		}
-		/*setenv and unset implementaton*/
+		/*setenv, cd  and unset implementaton*/
 		i = 0;
 		k = 0;
+		found_cd_arg = 0;
+		cd_count = 0;
+		home_cd = 0;
+		l = 0;
 		m = 0;
 		unset = 0;
 		unset_var = 0;
@@ -214,6 +219,9 @@ int simple_shell(int argc, char *argx[])
 				       "unsetenv"[m]) /*compare arguments to
 							 unsetenv strings*/
 				m++;
+			while (argv[0][l] && "cd"[l] &&
+			       argv[0][l] == "cd"[l]) /*cd built in comparison*/
+				l++;
 			set = 0;
 			setenv = 0;
 			if (argv[0][k] == '\0' &&
@@ -229,10 +237,26 @@ int simple_shell(int argc, char *argx[])
 					break;
 				}
 			}
+			else if (argv[0][l] == '\0' &&
+				 "cd"[l] == '\0') /*cd implementation and
+						     continuation at line 561*/
+			{
+				found_cd_arg = 1;
+				if (count > 2)
+				{
+					cd_count = 1;
+					break;
+				}
+				else if (count == 1)
+				{
+					home_cd = 1;
+					break;
+				}
+			}
 			else if (argv[0][m] == '\0' &&
 				 "unsetenv"[m] ==
 					 '\0') /*check if unsetenv matches with
-						  aegument*/
+						  argument*/
 			{
 				unset_var = 1;
 				if (count != 2)
@@ -335,7 +359,7 @@ int simple_shell(int argc, char *argx[])
 			argv = NULL;
 			continue;
 		}
-		if (unset) /*error message if unsetenv arguments not meant*/
+		if (unset) /*error message if unsetenv arguments not met*/
 		{
 			write(2, argx[0], _strlen(argx[0]));
 			write(2, ": ", 2);
@@ -536,9 +560,307 @@ int simple_shell(int argc, char *argx[])
 			continue;
 		}
 		/*__end__of__setenv__and__unsetenv__implementation*/
-		/*implement condition if setenv variable not
-		 * found*/
-		/*__end__of__variable__condition__not_found__*/
+		/*implement the built in command cd*/
+		if (found_cd_arg && !cd_count &&
+		    !home_cd) /*implement cd right arguments*/
+		{
+			i = 0;
+			while (argv[1][i] && "-"[i] && argv[1][i] == "-"[i])
+				i++;
+			if (argv[1][i] == "-"[i]) /*cd "-" implementation*/
+			{
+				/*loop through environ and locate OLDPWD*/
+				k = 0;
+				i = 0;
+				while (environ[k])
+				{
+					while (environ[k][i] == "OLDPWD"[i])
+						i++;
+					if (environ[k][i] == '=' &&
+					    "OLDPWD"[i] == '\0')
+					{
+						oldpwd = environ[k] +
+							 _strlen("OLDPWD") + 1;
+						break;
+					}
+					k++;
+				}
+				/*__END__OF__OLDPWD__SEARCH*/
+
+				/*update the OLDPWD  environment variable
+				 */
+				cwd = getcwd(
+					NULL,
+					0); /*get current woeking directory*/
+				if (cwd == NULL)
+				{
+					perror("getcwd");
+					free(argv);
+					argv = NULL;
+					exit(EXIT_FAILURE);
+				}
+				if (chdir(oldpwd) ==
+				    -1) /*check if change to directory failed*/
+				{
+					perror("failed to change to directory");
+					free(argv);
+					argv = NULL;
+					exit(EXIT_FAILURE);
+				}
+
+				/*update PWD to OLDPWD*/
+				setenv_len = (_strlen("PWD") + _strlen(oldpwd) +
+					      2); /*length of new strings*/
+				setenv_content = malloc(
+					sizeof(*setenv_content) * setenv_len);
+				if (setenv_content == NULL)
+				{
+					free(cwd);
+					free(argv);
+					argv = NULL;
+					exit(EXIT_FAILURE);
+				}
+				/*allocate OLDPWD to PWD*/
+				l = 0;
+				while ("PWD"[l])
+				{
+					setenv_content[l] =
+						"PWD"[l]; /*first allocate
+								PWD*/
+					l++;
+				}
+				setenv_content[l] = '='; /*concatenates '=' to
+							    the new_ memory*/
+				l++;
+				m = 0;
+				while (oldpwd[m]) /*concat cwd value to the new
+						      allocated memory*/
+				{
+					setenv_content[l + m] = oldpwd[m];
+					m++;
+				}
+				setenv_content[l + m] = '\0';
+				old_memory = environ[k]; /*save old memory to be
+							    freed later to save
+							    memory leaks*/
+				if (env_strings[k])	 /*index where old
+							    memory(OLDPWD) is
+							    located*/
+					free(old_memory);
+				environ[k] =
+					setenv_content; /*make the old memory
+							   points to the new
+							   allocated memory*/
+				env_strings[k] = 1;
+				/*__end__of__PWD__update*/
+				/*update OLDPWD to cwd*/
+				i = 0;
+				while (environ[i])
+				{
+					k = 0;
+					while (environ[i][k] == "PWD"[k]) /*look
+					    for the environment PWD to update
+					    its value in environ*/
+						k++;
+					if (environ[i][k] == '=' &&
+					    "PWD"[k] == '\0')
+					{
+						break;
+					}
+					i++;
+				}
+				setenv_len = (_strlen("OLDPWD") + _strlen(cwd) +
+					      2); /*length of new strings*/
+				setenv_content = malloc(
+					sizeof(*setenv_content) * setenv_len);
+				if (setenv_content == NULL)
+				{
+					free(cwd);
+					free(argv);
+					argv = NULL;
+					exit(EXIT_FAILURE);
+				}
+				k = 0;
+				while ("OLDPWD"[k])
+				{
+					setenv_content[k] =
+						"OLDPWD"[k]; /*first allocate
+								OLDPWD
+								variable*/
+					k++;
+				}
+				setenv_content[k] = '='; /*concatenates '=' to
+							    the new memory*/
+				k++;
+				m = 0;
+				while (cwd[m]) /*concat cwd value to the new
+						      allocated memory*/
+				{
+					setenv_content[k + m] = cwd[m];
+					m++;
+				}
+				setenv_content[k + m] = '\0';
+				old_memory = environ[i]; /*save old memory to be
+							    freed later to
+							    save memory leaks*/
+				if (env_strings[i])	 /*index where old
+							    memory(OLDPWD) is
+							    located*/
+					free(old_memory);
+				environ[i] =
+					setenv_content; /*make the old memory
+							   points to the new
+							   allocated memory*/
+				env_strings[i] = 1;
+				/*__end__of__cwd__allocation*/
+				free(cwd);
+				/*_END_OF_ENVIRONMENT_UPDATE_IMPLIMENTATION_*/
+				free(argv);
+				argv = NULL;
+				continue;
+			}
+			if (access(argv[1], X_OK) ==
+			    -1) /*error message if second argument to cd is not
+				   executable*/
+			{
+				write(2, argx[0], _strlen(argx[0]));
+				write(2, ": ", 2);
+				write(2, s, _strlen(s));
+				write(2, ": ", 2);
+				write(2, argv[0], _strlen(argv[0]));
+				write(2, ": ", 2);
+				write(2, argv[1], _strlen(argv[1]));
+				write(2, ": ", 2);
+				write(2, "no such file or directory",
+				      _strlen("no such file or directory"));
+				write(1, "\n", 1);
+				free(argv);
+				argv = NULL;
+				continue;
+			}
+			if (chdir(argv[1]) == -1) /*change to directory also
+						     check if action failed*/
+			{
+				perror("failed to change to directory");
+				free(argv);
+				argv = NULL;
+				exit(EXIT_FAILURE);
+			}
+			/*update the environment variable PWD */
+			cwd = getcwd(NULL, 0); /*get current working directory*/
+			if (cwd == NULL)
+			{
+				perror("getcwd");
+				free(argv);
+				argv = NULL;
+				exit(EXIT_FAILURE);
+			}
+			i = 0;
+			while (environ[i])
+			{
+				k = 0;
+				while (environ[i][k] ==
+				       "PWD"[k]) /*look for the environment
+						    PWD to update its value in
+						    environ*/
+					k++;
+				if (environ[i][k] == '=' && "PWD"[k] == '\0')
+				{
+					break;
+				}
+				i++;
+			}
+			setenv_len = (_strlen("PWD") + _strlen(cwd) +
+				      2); /*length of new strings*/
+			setenv_content =
+				malloc(sizeof(*setenv_content) * setenv_len);
+			if (setenv_content == NULL)
+			{
+				free(cwd);
+				free(argv);
+				argv = NULL;
+				exit(EXIT_FAILURE);
+			}
+			/*allocation process of new string*/
+			k = 0;
+			while ("PWD"[k])
+			{
+				setenv_content[k] =
+					"PWD"[k]; /*first allocate PWD*/
+				k++;
+			}
+			setenv_content[k] =
+				'='; /*concatenates '=' to the new memory*/
+			k++;
+			m = 0;
+			while (cwd[m]) /*concat cwd value to the new
+					      allocated memory*/
+			{
+				setenv_content[k + m] = cwd[m];
+				m++;
+			}
+			setenv_content[k + m] = '\0';
+			old_memory = environ[i]; /*save old memory to and free
+						    later to save memory leaks*/
+			if (env_strings[i]) /*index where old memory(PWD) was
+					       located*/
+				free(old_memory);
+			environ[i] =
+				setenv_content; /*make the old memory points to
+						   the new allocated memory*/
+			env_strings[i] = 1;
+			/*__end__of__new_string__allocation*/
+			free(cwd);
+			/*_END_OF_ENVIRONMENT_UPDATE_IMPLIMENTATION_*/
+			free(argv);
+			argv = NULL;
+			continue;
+		}
+		if (home_cd) /*implement cd condition if arguments contains only
+				cd by defaulting to HOME directory*/
+		{
+			i = 0;
+			k = 0;
+			while (environ[i]) /*loop through environ to get the
+					      HOME value*/
+			{
+				while (environ[i][k] == "HOME"[k])
+					k++;
+				if (environ[i][k] == '=' && "HOME"[k] == '\0')
+				{
+					home = environ[i] +
+					       5; /*HOME path from environ*/
+					break;
+				}
+				i++;
+			}
+			if (chdir(home) == -1) /*changed directory to HOME*/
+			{
+				perror("chdir failed");
+				free(argv);
+				argv = NULL;
+				exit(EXIT_FAILURE);
+			}
+			continue;
+		}
+		if (cd_count) /*handle condition if cd arguments is more than
+				 2*/
+		{
+			write(2, argx[0], _strlen(argx[0]));
+			write(2, ": ", 2);
+			write(2, s, _strlen(s));
+			write(2, ": ", 2);
+			write(2, argv[0], _strlen(argv[0]));
+			write(2, ": ", 2);
+			write(2, "too many arguments",
+			      _strlen("too many arguments"));
+			write(1, "\n", 1);
+
+			free(argv);
+			argv = NULL;
+			continue;
+		}
+		/*__END__OF__CD__IMPLEMENTATION__*/
 		/* extract path from environ */
 		i = 0;
 		k = 0;
