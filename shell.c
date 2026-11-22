@@ -239,7 +239,7 @@ int simple_shell(int argc, char *argx[])
 			}
 			else if (argv[0][l] == '\0' &&
 				 "cd"[l] == '\0') /*cd implementation and
-						     continuation at line 561*/
+						     continuation at line 563*/
 			{
 				found_cd_arg = 1;
 				if (count > 2)
