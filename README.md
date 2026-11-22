@@ -43,5 +43,6 @@ REQUIREMENT:
                 _strtok function that tokenizes a string.
                 argument for the built-in exit fuction
                 custom setenv and unsetenv builtins
+                custom cd $HOME, cd - , cd (directory)
 
     I WILL KEEP UPDATING THE LIST AS I PROGRESS,
