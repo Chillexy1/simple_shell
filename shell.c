@@ -82,6 +82,7 @@ int simple_shell(int count, char *argv[], char s[], char **env_strings,
 				if (*own_memory)
 					free(environ);
 				free(*env_strings);
+				free(argv);
 				/*__END__OF__ENVIRONMENT__CLEANUP__*/
 				exit(status);
 			}
@@ -97,6 +98,7 @@ int simple_shell(int count, char *argv[], char s[], char **env_strings,
 			if (*own_memory)
 				free(environ);
 			free(*env_strings);
+			free(argv);
 			/*__END__OF__ENVIRONMENT__CLEANUP__*/
 			exit(EXIT_SUCCESS);
 		}
