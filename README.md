@@ -44,5 +44,6 @@ REQUIREMENT:
                 argument for the built-in exit fuction
                 custom setenv and unsetenv builtins
                 custom cd $HOME, cd - , cd (directory)
+                commands separator
 
     I WILL KEEP UPDATING THE LIST AS I PROGRESS,
