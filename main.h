@@ -8,7 +8,7 @@
 #include <sys/wait.h>
 #include <string.h>
 
-int simple_shell(int argc, char *argx[]);
+int simple_shell(int argc, char *argv[], char line_number[], char **env_strings, int *memory);
 char *my_getline(void);
 void exec_command(char *dir, char *command[]);
 int _strlen(char *str);
