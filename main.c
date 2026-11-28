@@ -121,12 +121,8 @@ int main(void)
 		{
 			simple_shell(i, argv, s, &env_strings, &own_memory);
 		}
-		if (argv[0] == NULL) /*empty command implementaton*/
-		{
-			free(argv);
-			argv = NULL;
-			continue;
-		}
+		free(argv);
+		argv = NULL;
 	}
 	return (0);
 }
