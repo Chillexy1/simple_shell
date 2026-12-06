@@ -7,8 +7,9 @@
 int main(void)
 {
 	int i = 1, k = 0, count = 0, start = 0;
-	int line_number = 0, own_memory = 0;
+	int line_number = 0, own_memory = 0, shell_status = 0;
 	char *cmd, *token, s[50];
+	int and_operator = 0, or_operator = 0;
 	char **argv = NULL, *env_strings;
 	extern char **environ;
 	char *current_cmd;
@@ -80,6 +81,8 @@ int main(void)
 			exit(EXIT_FAILURE);
 		}
 		k = 0;
+		and_operator = 0;
+		or_operator = 0;
 		start = 0;
 		while (cmd[k]) /*command line argument*/
 		{
@@ -98,12 +101,85 @@ int main(void)
 				argv[i] = NULL;
 				if (i > 0)
 				{
-					simple_shell(i, argv, s, &env_strings,
-						     &own_memory);
+					if ((!and_operator && !or_operator) ||
+					    (and_operator &&
+					     shell_status == 0) ||
+					    (or_operator && shell_status != 0))
+						shell_status = simple_shell(
+							i, argv, s,
+							&env_strings,
+							&own_memory);
 				}
 				start = k + 1;
+				and_operator = 0;
+				or_operator = 0;
 				cmd[k] = ';';
 			}
+			/*&& and || implementation*/
+			/*&& imlementation*/
+			if (cmd[k] == '&' &&
+			    cmd[k + 1] == '&') /*&& comaparison*/
+			{
+				cmd[k] = '\0';
+				current_cmd = &cmd[start];
+				i = 0;
+				token = strtok(current_cmd, " \n");
+				while (token)
+				{
+					argv[i] = token;
+					token = strtok(NULL, " \n");
+					i++;
+				}
+				argv[i] = NULL;
+				if (i > 0)
+				{
+					if ((!and_operator && !or_operator) ||
+					    (and_operator &&
+					     shell_status == 0) ||
+					    (or_operator && shell_status != 0))
+						shell_status = simple_shell(
+							i, argv, s,
+							&env_strings,
+							&own_memory);
+				}
+				and_operator = 1;
+				or_operator = 0;
+				start = k + 2;
+				cmd[k] = '&';
+			}
+			/*__end__of__&&__implementation__*/
+			/*|| implementation*/
+			if (cmd[k] == '|' && cmd[k + 1] == '|') /*or operator*/
+			{
+				cmd[k] = '\0';
+				current_cmd = &cmd[start];
+				i = 0;
+				token = strtok(current_cmd, " \n");
+				while (token)
+				{
+					argv[i] = token;
+					token = strtok(NULL, " \n");
+					i++;
+				}
+				argv[i] = NULL;
+				if (i > 0)
+				{
+					if ((!or_operator && !or_operator) ||
+					    (and_operator &&
+					     shell_status == 0) ||
+					    (or_operator && shell_status != 0))
+						shell_status = simple_shell(
+							i, argv, s,
+							&env_strings,
+							&own_memory);
+				}
+				or_operator = 1;
+				and_operator = 0;
+				start = k + 2;
+				cmd[k] = '|';
+			}
+			/*__end__of__||__implementation__*/
+			/*__end__of__&&__and__||__implementation__*/
 			k++;
 		}
 		cmd[k] = '\0'; /*command line argument*/
@@ -119,7 +195,17 @@ int main(void)
 		argv[i] = NULL;
 		if (i > 0)
 		{
-			simple_shell(i, argv, s, &env_strings, &own_memory);
+			if ((!and_operator && !or_operator) ||
+			    (and_operator && shell_status == 0) ||
+			    (or_operator && shell_status != 0))
+				shell_status = simple_shell(
+					i, argv, s, &env_strings, &own_memory);
+			/*	else if (!or_operator || shell_status != 0)
+				{
+					shell_status = simple_shell(
+						i, argv, s, &env_strings,
+			   &own_memory);
+				}*/
 		}
 		free(argv);
 		argv = NULL;
