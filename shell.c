@@ -20,7 +20,6 @@ int simple_shell(int count, char *argv[], char s[], char **env_strings,
 	int cd_count = 0, found_cd_arg = 0, home_cd = 0;
 	char *setenv_content, *old_memory, *new_env_string;
 	char *cwd, *home = NULL, *oldpwd;
-	(void)status;
 	/* implemnet the env button */
 	k = 0;
 	found_env = 0;
@@ -150,7 +149,7 @@ int simple_shell(int count, char *argv[], char s[], char **env_strings,
 		}
 		else if (argv[0][l] == '\0' &&
 			 "cd"[l] == '\0') /*cd implementation and
-					     continuation at line 439*/
+					     continuation at line 440*/
 		{
 			found_cd_arg = 1;
 			if (count > 2)
@@ -486,13 +485,13 @@ int simple_shell(int count, char *argv[], char s[], char **env_strings,
 			if (cwd == NULL)
 			{
 				perror("getcwd");
-				exit(EXIT_FAILURE);
+				return (1);
 			}
 			if (chdir(oldpwd) ==
 			    -1) /*check if change to directory failed*/
 			{
 				perror("failed to change to directory");
-				exit(EXIT_FAILURE);
+				return (1);
 			}
 
 			/*update PWD to OLDPWD*/
@@ -503,7 +502,7 @@ int simple_shell(int count, char *argv[], char s[], char **env_strings,
 			if (setenv_content == NULL)
 			{
 				free(cwd);
-				exit(EXIT_FAILURE);
+				return (1);
 			}
 			/*allocate OLDPWD to PWD*/
 			l = 0;
@@ -545,7 +544,7 @@ int simple_shell(int count, char *argv[], char s[], char **env_strings,
 			if (setenv_content == NULL)
 			{
 				free(cwd);
-				exit(EXIT_FAILURE);
+				return (1);
 			}
 			k = 0;
 			while ("OLDPWD"[k])
@@ -605,14 +604,14 @@ int simple_shell(int count, char *argv[], char s[], char **env_strings,
 					     check if action failed*/
 		{
 			perror("failed to change to directory");
-			exit(EXIT_FAILURE);
+			return (1);
 		}
 		/*update the environment variable PWD */
 		cwd = getcwd(NULL, 0); /*get current working directory*/
 		if (cwd == NULL)
 		{
 			perror("getcwd");
-			exit(EXIT_FAILURE);
+			return (1);
 		}
 		i = 0;
 		while (environ[i])
@@ -635,7 +634,7 @@ int simple_shell(int count, char *argv[], char s[], char **env_strings,
 		if (setenv_content == NULL)
 		{
 			free(cwd);
-			exit(EXIT_FAILURE);
+			return (1);
 		}
 		/*allocation process of new string*/
 		k = 0;
@@ -688,7 +687,7 @@ int simple_shell(int count, char *argv[], char s[], char **env_strings,
 		if (chdir(home) == -1) /*changed directory to HOME*/
 		{
 			perror("chdir failed");
-			exit(EXIT_FAILURE);
+			return (1);
 		}
 		return (0);
 	}
@@ -823,12 +822,12 @@ int simple_shell(int count, char *argv[], char s[], char **env_strings,
 		if (access(shell[i], X_OK) == 0)
 		{
 			found = 1;
-			exec_command(shell[i], argv);
+			status = exec_command(shell[i], argv);
 			free(shell[i]);
 			free(path_cpy);
 			free(dir);
 			free(shell);
-			break;
+			return (status);
 		}
 		else
 			free(shell[i]);
@@ -855,10 +854,11 @@ int simple_shell(int count, char *argv[], char s[], char **env_strings,
 	 */
 	if (!found && access(argv[0], X_OK) == 0)
 	{
-		exec_command(argv[0], argv);
+		status = exec_command(argv[0], argv);
 		free(path_cpy);
 		free(dir);
 		free(shell);
+		return (status);
 	}
 	/*_____end___of___first____command___implementation____*/
 	return (0);
