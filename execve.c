@@ -4,7 +4,7 @@
  *Program: WinMingle Community C Training
  *Description: creates a child and parent process and executes if executable
  */
-void exec_command(char *dir, char *command[])
+int exec_command(char *dir, char *command[])
 {
 	int status;
 	extern char **environ;
@@ -25,6 +25,13 @@ void exec_command(char *dir, char *command[])
 	}
 	else /* parent process */
 	{
-		wait(&status);
+		if (waitpid(pid, &status, 0) == -1)
+		{
+			perror("waitpid");
+			return (1);
+		}
+		if (WIFEXITED(status))
+			return (WEXITSTATUS(status));
 	}
+	return (1);
 }
