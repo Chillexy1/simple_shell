@@ -45,5 +45,6 @@ REQUIREMENT:
                 custom setenv and unsetenv builtins
                 custom cd $HOME, cd - , cd (directory)
                 commands separator
+                && and || command line separator
 
     I WILL KEEP UPDATING THE LIST AS I PROGRESS,
