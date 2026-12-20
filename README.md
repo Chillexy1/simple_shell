@@ -46,5 +46,6 @@ REQUIREMENT:
                 custom cd $HOME, cd - , cd (directory)
                 commands separator
                 && and || command line separator
+                alias built-in
 
     I WILL KEEP UPDATING THE LIST AS I PROGRESS,
