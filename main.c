@@ -50,6 +50,7 @@ int main(void)
 			if (own_memory)
 				free(environ);
 			free(env_strings);
+			free_alias();
 			free(argv);
 			argv = NULL;
 			/*__END__OF__ENVIRONMENT__CLEANUP__*/
