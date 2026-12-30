@@ -47,5 +47,6 @@ REQUIREMENT:
                 commands separator
                 && and || command line separator
                 alias built-in
+                echo built-in
 
     I WILL KEEP UPDATING THE LIST AS I PROGRESS,
