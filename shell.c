@@ -4,8 +4,8 @@
  *Program: WinMingle Community C Training
  *Description: simple shell implementation
  */
-int simple_shell(int count, char *argv[], char s[], char **env_strings,
-		 int *own_memory)
+int simple_shell(pid_t shell_pid, int *shell_status, int count, char *argv[],
+		 char s[], char **env_strings, int *own_memory)
 {
 	int i = 1, k = 0, m = 0, l = 0, alias_start = 0, found_alias = 0;
 	int path_count = 0, found = 0, found_env = 0, alias_len = 0;
@@ -13,15 +13,105 @@ int simple_shell(int count, char *argv[], char s[], char **env_strings,
 	char *token, *env = "PATH", **alias_argv, *alias_argv_cpy;
 	char *terminate = "exit", *path, *path_cpy, *terminal = "env";
 	char **dir, **shell, **new_env, **unsetenv, *alias_value;
-	char *error = ": No such file or directory\n";
+	char *error = ": No such file or directory\n", echo_str[20];
+	int echo_variable = 0, pid_variable = 0, env_var = 0;
 	int found_variable = 0, setenv = 0, unset_var = 0, unset = 0;
 	extern char **environ;
 	int setenv_len, env_len = 0, found_unset = 0, unset_len = 0;
 	int cd_count = 0, found_cd_arg = 0, home_cd = 0, alias_cmd = 0;
 	char *setenv_content, *old_memory, *new_env_string;
-	char *cwd, *home = NULL, *oldpwd, *alias_name;
+	char *cwd, *home = NULL, *oldpwd, *alias_name, *echo_env;
 	alias *current;
-	;
+	(void)env_var;
+	(void)echo_env;
+	/*echo implementation*/
+	i = 1;
+	env_var = 0;
+	while (argv[i])
+	{
+		k = 0;
+		echo_variable = 0;
+		while (argv[i][k] && "$?"[k] && argv[i][k] == "$?"[k])
+			k++;
+		l = 0;
+		pid_variable = 0;
+		while (argv[i][l] && "$$"[l] &&
+		       argv[i][l] == "$$"[l]) /*pid variable comparison*/
+			l++;
+		if (argv[i][l] == "$$"[l])
+		{
+			pid_variable = 1; /*pid variable comparison found*/
+			break;
+		}
+		if (argv[i][k] == "$?"[k])
+		{
+			echo_variable = 1;
+			break;
+		}
+		k = 0;
+		if (argv[i][0] == '$' && argv[i][1] != '?' &&
+		    argv[i][1] != '$') /*$var implementation process*/
+		{
+			env_var = 1;
+			k = 1;
+			while (argv[i][k])
+			{
+				k++;
+			}
+			echo_env = malloc(sizeof(*echo_env) * (k + 1));
+			if (echo_env == NULL)
+				return (-1);
+			l = 1;
+			m = 0;
+			while (argv[i][l])
+			{
+				echo_env[m] =
+					argv[i][l]; /*copy the word we want to
+						       search in environ for*/
+				m++;
+				l++;
+			}
+			echo_env[m] = '\0';
+			break;
+		}
+	}
+
+	if (pid_variable) /*implement condition if pid variable found*/
+	{
+		str(shell_pid, echo_str);
+		argv[i] = echo_str;
+	}
+	if (env_var) /*search for echo_env in environ;*/
+	{
+		k = 0;
+		while (environ[k])
+		{
+			m = 0;
+			while (environ[k][m] && echo_env[m] &&
+			       environ[k][m] == echo_env[m])
+				m++;
+			if (environ[k][m] == '=' && echo_env[m] == '\0')
+			{
+				l = 0;
+				while (environ[k][l] !=
+				       '=') /*length of environ = symbol of
+					       choice */
+				{
+					l++;
+				}
+				argv[i] = environ[k] + l + 1;
+			}
+			k++;
+		}
+		free(echo_env);
+	}
+	if (echo_variable)
+	{
+		str(*shell_status,
+		    echo_str); /*converts integer number to a string*/
+		argv[i] = echo_str;
+	}
+	/*__end__of__echo__implementation__*/
 	/*alias implementation*/
 	i = 0;
 	while (argv[0][i] && "alias"[i] && argv[0][i] == "alias"[i])
@@ -56,10 +146,10 @@ int simple_shell(int count, char *argv[], char s[], char **env_strings,
 			l = 0;
 			while (argv[i][l] != '=')
 			{
-				alias_name[l] = argv[i][l]; /*copy first word
-			   before the
-							       '=' to alias_nane
-			   variable*/
+				alias_name[l] = argv[i][l]; /*copy first
+			   word before the
+							       '=' to
+			   alias_nane variable*/
 				l++;
 			}
 			alias_name[l] = '\0';
@@ -98,8 +188,8 @@ int simple_shell(int count, char *argv[], char s[], char **env_strings,
 			while (argv[i][k])
 			{
 				alias_value[l] =
-					argv[i][k]; /*copy first content of
-						       argv[1]*/
+					argv[i][k]; /*copy first content
+						       of argv[1]*/
 				k++;
 				l++;
 			}
@@ -114,7 +204,8 @@ int simple_shell(int count, char *argv[], char s[], char **env_strings,
 				{
 					alias_value[l] =
 						argv[i][k]; /*copy second
-							       content of argv*/
+							       content of
+							       argv*/
 					l++;
 					k++;
 				}
@@ -959,14 +1050,14 @@ int simple_shell(int count, char *argv[], char s[], char **env_strings,
 			free(dir);
 			free(shell);
 			free_alias();
-			exit(EXIT_SUCCESS); /*exit implementation inside the
-					       alias function*/
+			exit(EXIT_SUCCESS); /*exit implementation inside
+					       the alias function*/
 		}
 		if (current->name[i] == argv[0][i])
 		{
 			k = 0;
-			alias_len = 0; /*use this to get how many words are in
-					  each alias value*/
+			alias_len = 0; /*use this to get how many words
+					  are in each alias value*/
 			while (current->value[k] != '\0')
 			{
 				if (current->value[k] == ' ')
@@ -1033,8 +1124,8 @@ int simple_shell(int count, char *argv[], char s[], char **env_strings,
 					m++;
 					l++;
 				}
-				shell[i][l] = '/'; /*concate / to each path with
-						      alias words*/
+				shell[i][l] = '/'; /*concate / to each path
+						      with alias words*/
 				l++;
 				k = 0;
 				while (alias_argv[0][k])
@@ -1147,7 +1238,7 @@ int simple_shell(int count, char *argv[], char s[], char **env_strings,
 		free(path_cpy);
 		free(dir);
 		free(shell);
-		return (-1);
+		return (127);
 	}
 	/*_____end___of___error___implementation___*/
 	/* execute file if first  command is executable
