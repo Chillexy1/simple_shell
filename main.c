@@ -13,6 +13,8 @@ int main(void)
 	char **argv = NULL, *env_strings;
 	extern char **environ;
 	char *current_cmd;
+	pid_t shell_pid;
+
 	/*initialize memory ownership flag*/
 	i = 0;
 	while (environ[i])
@@ -61,6 +63,7 @@ int main(void)
 		str(line_number, s); /*converts linenumber to strings*/
 		/* implement a varible that keeps track of how many argument the
 		 * user inputed */
+		shell_pid = getpid();
 		i = 0;
 		count = 0;
 		while (cmd[i])
@@ -107,8 +110,9 @@ int main(void)
 					     shell_status == 0) ||
 					    (or_operator && shell_status != 0))
 						shell_status = simple_shell(
-							i, argv, s,
-							&env_strings,
+							shell_pid,
+							&shell_status, i, argv,
+							s, &env_strings,
 							&own_memory);
 				}
 				start = k + 1;
@@ -139,8 +143,9 @@ int main(void)
 					     shell_status == 0) ||
 					    (or_operator && shell_status != 0))
 						shell_status = simple_shell(
-							i, argv, s,
-							&env_strings,
+							shell_pid,
+							&shell_status, i, argv,
+							s, &env_strings,
 							&own_memory);
 				}
 				and_operator = 1;
@@ -170,8 +175,9 @@ int main(void)
 					     shell_status == 0) ||
 					    (or_operator && shell_status != 0))
 						shell_status = simple_shell(
-							i, argv, s,
-							&env_strings,
+							shell_pid,
+							&shell_status, i, argv,
+							s, &env_strings,
 							&own_memory);
 				}
 				or_operator = 1;
@@ -200,7 +206,8 @@ int main(void)
 			    (and_operator && shell_status == 0) ||
 			    (or_operator && shell_status != 0))
 				shell_status = simple_shell(
-					i, argv, s, &env_strings, &own_memory);
+					shell_pid, &shell_status, i, argv, s,
+					&env_strings, &own_memory);
 			/*	else if (!or_operator || shell_status != 0)
 				{
 					shell_status = simple_shell(
