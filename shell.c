@@ -74,6 +74,7 @@ int simple_shell(pid_t shell_pid, int *shell_status, int count, char *argv[],
 			echo_env[m] = '\0';
 			break;
 		}
+		i++;
 	}
 
 	if (pid_variable) /*implement condition if pid variable found*/
