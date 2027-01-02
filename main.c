@@ -70,7 +70,7 @@ int main(void)
 		{
 			if (cmd[i] != ' ' && cmd[i] != '\n')
 			{
-				count++;
+				count++; /*number of words in argument*/
 				while (cmd[i] != ' ' && cmd[i] != '\n' &&
 				       cmd[i])
 					i++;
@@ -90,6 +90,14 @@ int main(void)
 		start = 0;
 		while (cmd[k]) /*command line argument*/
 		{
+			if (cmd[k] == '#' &&
+			    (k == 0 || cmd[k - 1] == ' ' ||
+			     cmd[k - 1] == '\t')) /*implement # symbol that
+						     comments out words*/
+			{
+				cmd[k] = '\0';
+				break;
+			}
 			if (cmd[k] == ';')
 			{
 				cmd[k] = '\0';
@@ -189,6 +197,7 @@ int main(void)
 			/*__end__of__&&__and__||__implementation__*/
 			k++;
 		}
+		/*last command line argument*/
 		cmd[k] = '\0'; /*command line argument*/
 		current_cmd = &cmd[start];
 		i = 0;
@@ -208,12 +217,6 @@ int main(void)
 				shell_status = simple_shell(
 					shell_pid, &shell_status, i, argv, s,
 					&env_strings, &own_memory);
-			/*	else if (!or_operator || shell_status != 0)
-				{
-					shell_status = simple_shell(
-						i, argv, s, &env_strings,
-			   &own_memory);
-				}*/
 		}
 		free(argv);
 		argv = NULL;
